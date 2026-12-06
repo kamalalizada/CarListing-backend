@@ -1,14 +1,15 @@
 namespace Entry.Services;
 
 /// <summary>
-/// The English words that name a value the listings store in Azerbaijani.
+/// The other words a buyer may type for a canonical value.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The values themselves come from the data, but the bridge between the two
-/// languages does not exist in the data and has to be stated. Buyers type
-/// "diesel" as readily as "dizel", and without this the word survives as free
-/// text and the search looks for a string no listing contains.
+/// Listings store one English spelling (see <see cref="Entry.Dto.CarFieldValues"/>),
+/// but buyers type "dizel" as readily as "diesel". The bridge between the
+/// languages does not exist in the data and has to be stated; without it the
+/// word survives as free text and the search looks for a string no listing
+/// contains.
 /// </para>
 /// <para>
 /// Shared by both halves of the pipeline so they cannot disagree: the rule
@@ -22,19 +23,22 @@ public static class SearchSynonyms
 {
     private static readonly Dictionary<string, string[]> ByValue = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Benzin"] = ["petrol", "gasoline", "gas"],
-        ["Dizel"] = ["diesel"],
-        ["Hibrid"] = ["hybrid"],
-        ["Elektrik"] = ["electric", "ev"],
-        ["Avtomat"] = ["automatic", "auto", "avtomatik"],
-        ["Mexaniki"] = ["manual", "stick", "mexanika"],
-        ["Hetçbek"] = ["hatchback", "hatch", "hetcbek"],
+        // "gas" is not here: it is the canonical name of the LPG value.
+        ["Petrol"] = ["benzin", "gasoline"],
+        ["Diesel"] = ["dizel"],
+        ["Hybrid"] = ["hibrid"],
+        ["Electric"] = ["elektrik", "ev"],
+        ["Gas"] = ["qaz", "lpg"],
+        ["Automatic"] = ["avtomat", "auto", "avtomatik"],
+        ["Manual"] = ["mexaniki", "stick", "mexanika"],
+        ["CVT"] = ["variator"],
+        ["Hatchback"] = ["hetçbek", "hatch", "hetcbek"],
         ["Sedan"] = ["saloon"],
         ["SUV"] = ["crossover", "krossover", "jeep", "cip"],
-        ["Kupe"] = ["coupe"],
-        ["Universal"] = ["wagon", "estate"],
-        ["Miniven"] = ["minivan", "van"],
-        ["Pikap"] = ["pickup", "pick-up", "truck"],
+        ["Coupe"] = ["kupe"],
+        ["Wagon"] = ["universal", "estate"],
+        ["Minivan"] = ["miniven", "van"],
+        ["Pickup"] = ["pikap", "pick-up", "truck"],
     };
 
     /// <summary>

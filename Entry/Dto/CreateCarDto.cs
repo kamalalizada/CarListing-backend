@@ -25,14 +25,17 @@ public class CreateCarDto
     [Range(0, 2_000_000)]
     public int Mileage { get; set; }
 
+    /// <summary>One of: Petrol, Diesel, Hybrid, Electric, Gas. Case-insensitive; stored in this spelling. Anything else: 400 "Yanacaq növü düzgün deyil."</summary>
     [Required]
     [StringLength(30)]
     public string FuelType { get; set; } = null!;
 
+    /// <summary>One of: Sedan, Hatchback, SUV, Coupe, Wagon, Minivan, Pickup. Case-insensitive; stored in this spelling. Anything else: 400 "Ban növü düzgün deyil."</summary>
     [Required]
     [StringLength(30)]
     public string BodyType { get; set; } = null!;
 
+    /// <summary>One of: Automatic, Manual, CVT. Case-insensitive; stored in this spelling. Anything else: 400 "Sürətlər qutusu düzgün deyil."</summary>
     [Required]
     [StringLength(30)]
     public string Transmission { get; set; } = null!;

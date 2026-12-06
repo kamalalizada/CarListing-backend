@@ -8,8 +8,11 @@ public class CarSearchFilterDto
     public string? Brand { get; set; }
     public string? Model { get; set; }
     public string? City { get; set; }
+    /// <summary>Petrol, Diesel, Hybrid, Electric or Gas; case-insensitive.</summary>
     public string? FuelType { get; set; }
+    /// <summary>Sedan, Hatchback, SUV, Coupe, Wagon, Minivan or Pickup; case-insensitive.</summary>
     public string? BodyType { get; set; }
+    /// <summary>Automatic, Manual or CVT; case-insensitive.</summary>
     public string? Transmission { get; set; }
     public decimal? PriceMin { get; set; }
     public decimal? PriceMax { get; set; }

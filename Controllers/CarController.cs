@@ -138,9 +138,11 @@ public class CarsController : ControllerBase
                     StringComparer.OrdinalIgnoreCase),
 
             Cities = Sorted(rows.Select(r => r.City)),
-            FuelTypes = Sorted(rows.Select(r => r.FuelType)),
-            BodyTypes = Sorted(rows.Select(r => r.BodyType)),
-            Transmissions = Sorted(rows.Select(r => r.Transmission)),
+            // Canonical spellings only: a stray value no filter can match must
+            // not appear as an option.
+            FuelTypes = Sorted(rows.Select(r => CarFieldValues.FuelType.Canonical(r.FuelType))),
+            BodyTypes = Sorted(rows.Select(r => CarFieldValues.BodyType.Canonical(r.BodyType))),
+            Transmissions = Sorted(rows.Select(r => CarFieldValues.Transmission.Canonical(r.Transmission))),
 
             // Not data: these are the values the listing endpoint accepts.
             SortFields = ["newest", "price", "year", "mileage"],
@@ -262,10 +264,25 @@ public class CarsController : ControllerBase
         return Ok(dto);
     }
 
+    /// <summary>Creates a listing owned by the caller.</summary>
+    /// <remarks>
+    /// fuelType: Petrol, Diesel, Hybrid, Electric, Gas.
+    /// bodyType: Sedan, Hatchback, SUV, Coupe, Wagon, Minivan, Pickup.
+    /// transmission: Automatic, Manual, CVT.
+    /// Accepted case-insensitively and stored in exactly this spelling.
+    /// </remarks>
+    /// <response code="201">{ id }.</response>
+    /// <response code="400">A value outside the lists above: { message }, e.g. "Yanacaq növü düzgün deyil.".</response>
     [Authorize]
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Create([FromBody] CreateCarDto dto)
     {
+        if (CanonicalChoices(dto.FuelType, dto.BodyType, dto.Transmission) is not { } choices)
+            return BadRequest(new MessageResponseDto(InvalidChoiceMessage(dto.FuelType, dto.BodyType)));
+
         var userId = User.GetUserId();
 
         var features = (dto.Features ?? new List<CreateCarFeatureDto>())
@@ -287,9 +304,9 @@ public class CarsController : ControllerBase
             Year = dto.Year,
             Price = dto.Price,
             Mileage = dto.Mileage,
-            FuelType = dto.FuelType.Trim(),
-            BodyType = dto.BodyType.Trim(),
-            Transmission = dto.Transmission.Trim(),
+            FuelType = choices.FuelType,
+            BodyType = choices.BodyType,
+            Transmission = choices.Transmission,
             Engine = dto.Engine.Trim(),
             City = dto.City.Trim(),
             ContactPhone = NormalizePhone(dto.ContactPhone),
@@ -568,10 +585,27 @@ public class CarsController : ControllerBase
     }
 
 
+    /// <summary>Updates a listing. Owner or admin.</summary>
+    /// <remarks>
+    /// fuelType: Petrol, Diesel, Hybrid, Electric, Gas.
+    /// bodyType: Sedan, Hatchback, SUV, Coupe, Wagon, Minivan, Pickup.
+    /// transmission: Automatic, Manual, CVT.
+    /// Accepted case-insensitively and stored in exactly this spelling.
+    /// </remarks>
+    /// <response code="204">Updated.</response>
+    /// <response code="400">A value outside the lists above: { message }, e.g. "Yanacaq növü düzgün deyil.".</response>
     [Authorize]
     [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(MessageResponseDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateCarDto dto)
     {
+        if (CanonicalChoices(dto.FuelType, dto.BodyType, dto.Transmission) is not { } choices)
+            return BadRequest(new MessageResponseDto(InvalidChoiceMessage(dto.FuelType, dto.BodyType)));
+
         var car = await _db.Cars
             .Include(c => c.Features)
             .FirstOrDefaultAsync(c => c.Id == id && c.IsActive);
@@ -588,9 +622,9 @@ public class CarsController : ControllerBase
         car.Year = dto.Year;
         car.Price = dto.Price;
         car.Mileage = dto.Mileage;
-        car.FuelType = dto.FuelType.Trim();
-        car.BodyType = dto.BodyType.Trim();
-        car.Transmission = dto.Transmission.Trim();
+        car.FuelType = choices.FuelType;
+        car.BodyType = choices.BodyType;
+        car.Transmission = choices.Transmission;
         car.Engine = dto.Engine.Trim();
         car.City = dto.City.Trim();
         car.ContactPhone = NormalizePhone(dto.ContactPhone);
@@ -640,13 +674,22 @@ public class CarsController : ControllerBase
             query = query.Where(x => x.City == filter.City.Trim());
 
         if (!string.IsNullOrWhiteSpace(filter.FuelType))
-            query = query.Where(x => x.FuelType == filter.FuelType.Trim());
+        {
+            var fuelType = CarFieldValues.FuelType.Canonical(filter.FuelType) ?? filter.FuelType.Trim();
+            query = query.Where(x => x.FuelType == fuelType);
+        }
 
         if (!string.IsNullOrWhiteSpace(filter.BodyType))
-            query = query.Where(x => x.BodyType == filter.BodyType.Trim());
+        {
+            var bodyType = CarFieldValues.BodyType.Canonical(filter.BodyType) ?? filter.BodyType.Trim();
+            query = query.Where(x => x.BodyType == bodyType);
+        }
 
         if (!string.IsNullOrWhiteSpace(filter.Transmission))
-            query = query.Where(x => x.Transmission == filter.Transmission.Trim());
+        {
+            var transmission = CarFieldValues.Transmission.Canonical(filter.Transmission) ?? filter.Transmission.Trim();
+            query = query.Where(x => x.Transmission == transmission);
+        }
 
         if (filter.PriceMin.HasValue)
             query = query.Where(x => x.Price >= filter.PriceMin.Value);
@@ -678,6 +721,23 @@ public class CarsController : ControllerBase
             _ => query.OrderByDescending(x => x.CreatedAt)
         };
     }
+
+    /// <summary>The canonical spellings, or null if any of the three is not an allowed value.</summary>
+    private static (string FuelType, string BodyType, string Transmission)? CanonicalChoices(
+        string fuelType, string bodyType, string transmission)
+    {
+        var fuel = CarFieldValues.FuelType.Canonical(fuelType);
+        var body = CarFieldValues.BodyType.Canonical(bodyType);
+        var gearbox = CarFieldValues.Transmission.Canonical(transmission);
+
+        return fuel is null || body is null || gearbox is null ? null : (fuel, body, gearbox);
+    }
+
+    /// <summary>The message for the first invalid field, in form order.</summary>
+    private static string InvalidChoiceMessage(string fuelType, string bodyType) =>
+        CarFieldValues.FuelType.Canonical(fuelType) is null ? CarFieldValues.FuelType.InvalidMessage
+        : CarFieldValues.BodyType.Canonical(bodyType) is null ? CarFieldValues.BodyType.InvalidMessage
+        : CarFieldValues.Transmission.InvalidMessage;
 
     /// <summary>True when the caller is signed in and is the car's owner or an admin.</summary>
     private bool CanManage(Car car)

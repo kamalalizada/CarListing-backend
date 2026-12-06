@@ -11,9 +11,9 @@ public class QueryRuleParserTests
     private static readonly SearchVocabulary Vocabulary = new(
         Brands: ["Toyota", "Land Cruiser Prado", "Ford", "Kia"],
         Models: ["Prado", "Focus"],
-        FuelTypes: ["Benzin", "Dizel", "Hibrid"],
-        BodyTypes: ["SUV", "Sedan", "Hetçbek"],
-        Transmissions: ["Avtomat", "Mexaniki"],
+        FuelTypes: ["Petrol", "Diesel", "Hybrid"],
+        BodyTypes: ["SUV", "Sedan", "Hatchback"],
+        Transmissions: ["Automatic", "Manual"],
         Cities: ["Bakı", "Gəncə", "Sumqayıt"]);
 
     private static RuleParse Parse(string query) => QueryRuleParser.Parse(query, Vocabulary);
@@ -23,25 +23,28 @@ public class QueryRuleParserTests
     {
         var parse = Parse("2015-dən yuxarı dizel SUV, 30 minə qədər");
 
-        Assert.Equal("Dizel", parse.Filter.FuelType);
+        Assert.Equal("Diesel", parse.Filter.FuelType);
         Assert.Equal("SUV", parse.Filter.BodyType);
         Assert.Equal(2015, parse.Filter.YearMin);
         Assert.Equal(30_000, parse.Filter.PriceMax);
     }
 
     [Theory]
-    [InlineData("diesel suv", "Dizel")]
-    [InlineData("petrol sedan", "Benzin")]
-    [InlineData("hybrid car", "Hibrid")]
-    public void RecognisesAFuelTypeWrittenInEnglish(string query, string stored)
+    [InlineData("diesel suv", "Diesel")]
+    [InlineData("dizel suv", "Diesel")]
+    [InlineData("petrol sedan", "Petrol")]
+    [InlineData("benzin sedan", "Petrol")]
+    [InlineData("hybrid car", "Hybrid")]
+    [InlineData("hibrid car", "Hybrid")]
+    public void RecognisesAFuelTypeInEitherLanguage(string query, string canonical)
     {
-        // The listings are filed in Azerbaijani, so an English word has to map
-        // onto the stored spelling or it survives as free text and finds
+        // The listings store the canonical English spelling, so an Azerbaijani
+        // word has to map onto it or it survives as free text and finds
         // nothing.
         var parse = Parse(query);
 
-        Assert.Equal(stored, parse.Filter.FuelType);
-        Assert.DoesNotContain("diesel", parse.Leftover, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(canonical, parse.Filter.FuelType);
+        Assert.DoesNotContain(query.Split(' ')[0], parse.Leftover, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -49,7 +52,7 @@ public class QueryRuleParserTests
     {
         var parse = Parse("hatchback under 12000");
 
-        Assert.Equal("Hetçbek", parse.Filter.BodyType);
+        Assert.Equal("Hatchback", parse.Filter.BodyType);
         Assert.Equal(12_000, parse.Filter.PriceMax);
     }
 
@@ -58,7 +61,7 @@ public class QueryRuleParserTests
     {
         var parse = Parse("automatic sedan");
 
-        Assert.Equal("Avtomat", parse.Filter.Transmission);
+        Assert.Equal("Automatic", parse.Filter.Transmission);
     }
 
     [Theory]
@@ -109,7 +112,7 @@ public class QueryRuleParserTests
         var parse = Parse("gencede avtomat sedan");
 
         Assert.Equal("Gəncə", parse.Filter.City);
-        Assert.Equal("Avtomat", parse.Filter.Transmission);
+        Assert.Equal("Automatic", parse.Filter.Transmission);
         Assert.Equal("Sedan", parse.Filter.BodyType);
     }
 
@@ -181,7 +184,7 @@ public class QueryRuleParserTests
         Assert.Equal("price", parse.Filter.SortBy);
         Assert.Equal("asc", parse.Filter.SortDirection);
         Assert.Null(parse.Filter.PriceMax);
-        Assert.Equal("Hibrid", parse.Filter.FuelType);
+        Assert.Equal("Hybrid", parse.Filter.FuelType);
         Assert.Equal("Gəncə", parse.Filter.City);
     }
 
@@ -194,7 +197,7 @@ public class QueryRuleParserTests
         var parse = Parse("Gəncədə hibrid");
 
         Assert.Equal("Gəncə", parse.Filter.City);
-        Assert.Equal("Hibrid", parse.Filter.FuelType);
+        Assert.Equal("Hybrid", parse.Filter.FuelType);
         Assert.Null(parse.Filter.Search);
     }
 
@@ -246,9 +249,9 @@ public class RuleParseVerdictTests
     private static readonly SearchVocabulary Vocabulary = new(
         Brands: ["Toyota"],
         Models: ["Prado"],
-        FuelTypes: ["Dizel"],
+        FuelTypes: ["Diesel"],
         BodyTypes: ["SUV"],
-        Transmissions: ["Avtomat"],
+        Transmissions: ["Automatic"],
         Cities: ["Bakı"]);
 
     private static bool NeedsModel(string query, int limit = 2) =>

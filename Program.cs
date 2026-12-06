@@ -146,9 +146,12 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "CarListing API", Version = "v1" });
 
     // Endpoint summaries and response descriptions from the controllers' XML comments.
-    var xmlDocs = Path.Combine(AppContext.BaseDirectory, "wCarListing.xml");
-    if (File.Exists(xmlDocs))
-        c.IncludeXmlComments(xmlDocs);
+    foreach (var xmlName in new[] { "wCarListing.xml", "Entry.xml" })
+    {
+        var xmlDocs = Path.Combine(AppContext.BaseDirectory, xmlName);
+        if (File.Exists(xmlDocs))
+            c.IncludeXmlComments(xmlDocs);
+    }
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {

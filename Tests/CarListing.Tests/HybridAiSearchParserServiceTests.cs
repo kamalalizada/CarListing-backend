@@ -16,9 +16,9 @@ public class HybridAiSearchParserServiceTests
             Task.FromResult(new SearchVocabulary(
                 Brands: ["Toyota"],
                 Models: ["Prado"],
-                FuelTypes: ["Dizel"],
+                FuelTypes: ["Diesel"],
                 BodyTypes: ["SUV"],
-                Transmissions: ["Avtomat"],
+                Transmissions: ["Automatic"],
                 Cities: ["Bakı"]));
     }
 
@@ -39,7 +39,7 @@ public class HybridAiSearchParserServiceTests
             Query = "2015-dən yuxarı dizel SUV, 30 minə qədər"
         });
 
-        Assert.Equal("Dizel", result.Filter.FuelType);
+        Assert.Equal("Diesel", result.Filter.FuelType);
         Assert.Equal("SUV", result.Filter.BodyType);
         Assert.Equal(2015, result.Filter.YearMin);
         Assert.Equal(30_000, result.Filter.PriceMax);

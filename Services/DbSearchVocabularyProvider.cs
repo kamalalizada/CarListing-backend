@@ -1,4 +1,5 @@
 using Entry.Data;
+using Entry.Dto;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -33,15 +34,27 @@ public sealed class DbSearchVocabularyProvider : ISearchVocabularyProvider
 
         var vocabulary = new SearchVocabulary(
             Brands: await DistinctAsync(c => c.Brand, ct),
-            FuelTypes: await DistinctAsync(c => c.FuelType, ct),
+            FuelTypes: Canonical(await DistinctAsync(c => c.FuelType, ct), CarFieldValues.FuelType),
             Models: await DistinctAsync(c => c.Model, ct),
-            BodyTypes: await DistinctAsync(c => c.BodyType, ct),
-            Transmissions: await DistinctAsync(c => c.Transmission, ct),
+            BodyTypes: Canonical(await DistinctAsync(c => c.BodyType, ct), CarFieldValues.BodyType),
+            Transmissions: Canonical(await DistinctAsync(c => c.Transmission, ct), CarFieldValues.Transmission),
             Cities: await DistinctAsync(c => c.City, ct));
 
         _cache.Set(CacheKey, vocabulary, CacheFor);
         return vocabulary;
     }
+
+    /// <summary>
+    /// Only the canonical spellings, so the parsers can never put a stray
+    /// stored value ("asd", or an old "Benzin") into a filter.
+    /// </summary>
+    private static IReadOnlyList<string> Canonical(IReadOnlyList<string> stored, CarFieldVocabulary field) =>
+        stored
+            .Select(field.Canonical)
+            .OfType<string>()
+            .Distinct()
+            .OrderBy(v => v, StringComparer.Ordinal)
+            .ToList();
 
     /// <summary>
     /// Distinct non-empty values from active listings, alphabetically.

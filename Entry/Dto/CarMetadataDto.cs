@@ -29,8 +29,11 @@ public class CarMetadataDto
     public Dictionary<string, List<string>> ModelsByBrand { get; set; } = new();
 
     public List<string> Cities { get; set; } = new();
+    /// <summary>Canonical values present in active listings, no duplicates: subset of Petrol, Diesel, Hybrid, Electric, Gas.</summary>
     public List<string> FuelTypes { get; set; } = new();
+    /// <summary>Canonical values present in active listings, no duplicates: subset of Sedan, Hatchback, SUV, Coupe, Wagon, Minivan, Pickup.</summary>
     public List<string> BodyTypes { get; set; } = new();
+    /// <summary>Canonical values present in active listings, no duplicates: subset of Automatic, Manual, CVT.</summary>
     public List<string> Transmissions { get; set; } = new();
 
     /// <summary>Values accepted by <c>sortBy</c> on the listing endpoint.</summary>

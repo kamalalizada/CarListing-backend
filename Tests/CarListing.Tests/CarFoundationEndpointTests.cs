@@ -130,7 +130,7 @@ public class CarFoundationEndpointTests
         Assert.Equal(22_000, parsed.Filter.PriceMax);
         Assert.Equal(2019, parsed.Filter.YearMin);
         Assert.Equal("Sedan", parsed.Filter.BodyType);
-        Assert.Equal("Avtomat", parsed.Filter.Transmission);
+        Assert.Equal("Automatic", parsed.Filter.Transmission);
     }
 
     private static AppDbContext CreateDbContext()

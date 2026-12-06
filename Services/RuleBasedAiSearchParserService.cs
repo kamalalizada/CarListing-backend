@@ -61,38 +61,38 @@ public sealed class RuleBasedAiSearchParserService : IAiSearchParserService
         }
 
         // The user may type either language, but the value written into the
-        // filter has to be the one the listings actually store, which is
-        // Azerbaijani. Anything else silently matches no rows.
+        // filter is always the canonical spelling the listings store (see
+        // CarFieldValues). Anything else silently matches no rows.
         if (normalized.Contains("sedan"))
             filter.BodyType = "Sedan";
         else if (normalized.Contains("suv") || normalized.Contains("krossover") || normalized.Contains("crossover"))
             filter.BodyType = "SUV";
         else if (normalized.Contains("hetçbek") || normalized.Contains("hetcbek") || normalized.Contains("hatchback"))
-            filter.BodyType = "Hetçbek";
+            filter.BodyType = "Hatchback";
         else if (normalized.Contains("kupe") || normalized.Contains("coupe"))
-            filter.BodyType = "Kupe";
+            filter.BodyType = "Coupe";
         else if (normalized.Contains("universal") || normalized.Contains("wagon"))
-            filter.BodyType = "Universal";
+            filter.BodyType = "Wagon";
         else if (normalized.Contains("miniven") || normalized.Contains("minivan"))
-            filter.BodyType = "Miniven";
+            filter.BodyType = "Minivan";
         else if (normalized.Contains("pikap") || normalized.Contains("pickup"))
-            filter.BodyType = "Pikap";
+            filter.BodyType = "Pickup";
 
         if (normalized.Contains("avtomat") || normalized.Contains("automatic"))
-            filter.Transmission = "Avtomat";
+            filter.Transmission = "Automatic";
         else if (normalized.Contains("variator"))
-            filter.Transmission = "Variator";
+            filter.Transmission = "CVT";
         else if (normalized.Contains("mexanik") || normalized.Contains("manual"))
-            filter.Transmission = "Mexaniki";
+            filter.Transmission = "Manual";
 
         if (normalized.Contains("benzin") || normalized.Contains("petrol"))
-            filter.FuelType = "Benzin";
+            filter.FuelType = "Petrol";
         else if (normalized.Contains("dizel") || normalized.Contains("diesel"))
-            filter.FuelType = "Dizel";
+            filter.FuelType = "Diesel";
         else if (normalized.Contains("hibrid") || normalized.Contains("hybrid"))
-            filter.FuelType = "Hibrid";
+            filter.FuelType = "Hybrid";
         else if (normalized.Contains("elektrik") || normalized.Contains("electric"))
-            filter.FuelType = "Elektrik";
+            filter.FuelType = "Electric";
 
         return new AiSearchResultDto
         {

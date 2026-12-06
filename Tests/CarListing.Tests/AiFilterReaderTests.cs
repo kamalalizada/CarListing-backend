@@ -11,9 +11,9 @@ public class AiFilterReaderTests
     private static readonly SearchVocabulary Vocabulary = new(
         Brands: ["Ford", "Toyota"],
         Models: ["Focus", "Prado"],
-        FuelTypes: ["Benzin", "Dizel"],
+        FuelTypes: ["Petrol", "Diesel"],
         BodyTypes: ["SUV", "Sedan"],
-        Transmissions: ["Avtomat", "Mexaniki"],
+        Transmissions: ["Automatic", "Manual"],
         Cities: ["Bakı", "Gəncə"]);
 
     /// <summary>
@@ -27,15 +27,15 @@ public class AiFilterReaderTests
     public void KeepsValuesThatExistInTheListings()
     {
         var result = Read("""
-            {"brand":"Toyota","fuelType":"Dizel","bodyType":"SUV",
-             "transmission":"Avtomat","city":"Bakı","priceMax":30000,"yearMin":2015}
+            {"brand":"Toyota","fuelType":"Diesel","bodyType":"SUV",
+             "transmission":"Automatic","city":"Bakı","priceMax":30000,"yearMin":2015}
             """,
             "2015-dən yuxarı dizel avtomat SUV Toyota, Bakı, 30 minə qədər");
 
         Assert.Equal("Toyota", result.Filter.Brand);
-        Assert.Equal("Dizel", result.Filter.FuelType);
+        Assert.Equal("Diesel", result.Filter.FuelType);
         Assert.Equal("SUV", result.Filter.BodyType);
-        Assert.Equal("Avtomat", result.Filter.Transmission);
+        Assert.Equal("Automatic", result.Filter.Transmission);
         Assert.Equal("Bakı", result.Filter.City);
         Assert.Equal(30_000, result.Filter.PriceMax);
         Assert.Equal(2015, result.Filter.YearMin);
@@ -201,11 +201,11 @@ public class AiFilterReaderTests
         // "convertible" is not sold here, and a small model answers with the
         // nearest listed body rather than null.
         var result = Read(
-            """{"bodyType":"Hetçbek"}""",
+            """{"bodyType":"Hatchback"}""",
             "give me a fast red convertible from around 2019");
 
         Assert.Null(result.Filter.BodyType);
-        Assert.Contains(result.Notes, n => n.Contains("Hetçbek"));
+        Assert.Contains(result.Notes, n => n.Contains("Hatchback"));
     }
 
     [Fact]
@@ -219,18 +219,18 @@ public class AiFilterReaderTests
     [Fact]
     public void KeepsAValueWrittenWithAnAzerbaijaniSuffix()
     {
-        // "avtomatik" is the same word the listings store as "Avtomat".
-        var result = Read("""{"transmission":"Avtomat"}""", "avtomatik sedan axtarıram");
+        // "avtomatik" is the Azerbaijani word for the stored "Automatic".
+        var result = Read("""{"transmission":"Automatic"}""", "avtomatik sedan axtarıram");
 
-        Assert.Equal("Avtomat", result.Filter.Transmission);
+        Assert.Equal("Automatic", result.Filter.Transmission);
     }
 
     [Fact]
     public void KeepsAValueTheUserWroteInEnglish()
     {
-        var result = Read("""{"fuelType":"Dizel"}""", "looking for a diesel SUV");
+        var result = Read("""{"fuelType":"Diesel"}""", "looking for a diesel SUV");
 
-        Assert.Equal("Dizel", result.Filter.FuelType);
+        Assert.Equal("Diesel", result.Filter.FuelType);
     }
 
     [Fact]
@@ -279,10 +279,10 @@ public class AiFilterReaderTests
     {
         // "diesel" is asked for; only what follows "not" is rejected.
         var result = Read(
-            """{"fuelType":"Dizel","brand":"Ford"}""",
+            """{"fuelType":"Diesel","brand":"Ford"}""",
             "diesel car, not Ford");
 
-        Assert.Equal("Dizel", result.Filter.FuelType);
+        Assert.Equal("Diesel", result.Filter.FuelType);
         Assert.Null(result.Filter.Brand);
     }
 
